@@ -443,7 +443,7 @@ class MainWindow(QMainWindow):
         )
         stylesheet += (
             f"QWidget#inputPanel {{ border-radius: 10px; }}"
-            f"QWidget#summaryBody {{ background: {background}; }}"
+            f"QWidget#summaryBody, QWidget#bitsBody {{ background: {background}; }}"
             "QScrollArea, QScrollArea > QWidget { background: transparent; }"
             f"QHeaderView, QTableCornerButton::section {{ background: {header}; }}"
             f"QWidget#resultCard {{ background: {base}; border: 1px solid {border}; border-radius: 8px; }}"

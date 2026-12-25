@@ -223,7 +223,8 @@ class CalculationWorkspace(Workspace):
         for column in (1, 2, 4):
             header.setSectionResizeMode(column, QHeaderView.ResizeMode.Interactive)
             self._width_table.setColumnWidth(
-                column, min(280, max(100, self._width_table.sizeHintForColumn(column) + 12))
+                column, min(280, max(100, self._width_table.sizeHintForColumn(column) + 12,
+                    header.fontMetrics().horizontalAdvance(self._width_table.horizontalHeaderItem(column).text()) + 24))
             )
 
     def set_result(self, report: dict[str, object], text: str | None = None) -> None:

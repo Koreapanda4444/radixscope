@@ -136,7 +136,7 @@ class InspectorWorkspace(Workspace):
         self.field_editor.pattern_requested.connect(self.edit_pattern)
         self.field_editor.fields_changed.connect(self.highlight_fields)
         self.result_invalidated.connect(lambda: setattr(self.field_editor, "pattern", None))
-        detail = QWidget(); detail_layout = QVBoxLayout(detail)
+        detail = QWidget(); detail.setObjectName("bitsBody"); detail_layout = QVBoxLayout(detail)
         legend = QLabel("Sign · Exponent · Fraction · byte boundaries; bit positions use LSB 0")
         legend.setWordWrap(True); detail_layout.addWidget(legend)
         for widget in (self._raw_hex, self._byte_row, self.bit_editor, self._other_bits, self.float_navigator):
@@ -284,6 +284,8 @@ class InspectorWorkspace(Workspace):
                     item.setData(UI_TEXT_ROLE, str(row.get(key)))
                 self.result_table.setItem(row_index, column, item)
         self.result_table.resizeColumnsToContents()
+        for column in range(self.result_table.columnCount()):
+            self.result_table.setColumnWidth(column, min(260, max(90, self.result_table.columnWidth(column))))
         self.result_table.selectRow(0)
         self.result_views.setCurrentWidget(self.result_table.parentWidget())
         self.filter_results()
