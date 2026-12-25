@@ -1,7 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
   <title>RadixScope</title>
-  <rect x="8" y="8" width="240" height="240" rx="44" fill="#0b0f15" stroke="#687383" stroke-width="1"/>
+  <rect x="2" y="2" width="252" height="252" rx="46" fill="#0b0f15" stroke="#687383" stroke-width="1"/>
+  <g transform="translate(-64 -64) scale(1.5)">
   <path d="M108 92 123 77H181V68L196 81 181 94V85H127L120 92Z" fill="#f4f6fa"/>
   <path d="M68 96H116L130 110 127 127 119 135H109L128 161H112L94 136H87L90 123H114L117 111 113 108H66ZM68 113H81L74 161H60Z" fill="#f4f6fa"/>
   <path d="M146 104H191L188 116H153L149 128H183L190 137 187 157 179 166H141L128 183H80V192L63 178 80 164V174H123L138 153H174L176 141H140L133 132 139 113Z" fill="#3988e8"/>
+  </g>
 </svg>

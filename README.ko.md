@@ -2,8 +2,6 @@
 
 한국어 | [English](README.md)
 
-<img src="src/radixscope/assets/radixscope.svg" width="80" alt="RadixScope RS 아이콘">
-
 RadixScope는 진법 변환을 중심으로 정확한 수치 계산과 숫자 표현 분석을 제공하는
 데스크톱 도구입니다. Python 정수·유리수 연산으로 수학적 값을 보존하면서,
 고정 비트 정수와 부동소수점이 실제로 어떻게 인코딩되는지 살펴볼 수 있습니다.
@@ -75,7 +73,6 @@ Windows에서 x64 Python 3.11 이상을 `python` 명령으로 사용할 수 있�
 - [데스크톱 사용법](docs/ko/usage.md)
 - [CLI](docs/ko/cli.md)
 - [수치 모델과 Python API](docs/ko/specification.md)
-
 
 
 ## 데스크톱 개선

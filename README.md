@@ -2,8 +2,6 @@
 
 English | [한국어](README.ko.md)
 
-<img src="src/radixscope/assets/radixscope.svg" width="80" alt="RadixScope RS icon">
-
 RadixScope is a desktop tool for radix conversion, exact calculation and analysis of
 numeric representations. Python integers and rational arithmetic preserve the
 mathematical value while fixed-width and floating-point views explain its encoding.
@@ -78,5 +76,4 @@ Python and Qt runtime components are inside that folder.
 - [Desktop usage](docs/usage.md)
 - [Command line](docs/cli.md)
 - [Numeric models and Python API](docs/specification.md)
-
 

@@ -61,7 +61,7 @@ usual X11 libraries. Install GUI dependencies using the project's version constr
 
 ## Windows icon resources
 
-`build/windows/` contains the ICO, seven rendered PNG sizes and product metadata.
+`build/windows/` contains the ICO, ten rendered PNG sizes (including native 20 px and 40 px DPI sizes) and product metadata.
 The two SVG sources in `src/radixscope/assets/` supply the same icon family to Qt and
 the EXE; a stable Windows application identity groups its running windows.
 Explorer may cache an older icon after a folder replacement. Inspect the freshly built

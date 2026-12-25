@@ -60,7 +60,7 @@ GUI 의존성은 프로젝트의 버전 조건에 따라 설치하세요.
 
 ## Windows 아이콘 리소스
 
-`build/windows/`에 ICO, 일곱 크기의 PNG와 제품 메타데이터를 생성합니다.
+`build/windows/`에 ICO, 10개 크기의 PNG(20·40px DPI용 크기 포함)와 제품 메타데이터를 생성합니다.
 `src/radixscope/assets/`의 두 SVG가 Qt와 EXE의 공통 아이콘 원본이며,
 고정 Windows 앱 식별자로 실행 중인 창을 묶습니다.
 폴더 교체 후 탐색기에 예전 아이콘이 남으면 새 EXE 리소스를 먼저 확인해
