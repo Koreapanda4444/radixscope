@@ -7,6 +7,9 @@ from PySide6.QtWidgets import (
     QPushButton,
     QSpinBox,
     QTableWidgetItem,
+    QScrollArea,
+    QVBoxLayout,
+    QWidget,
 )
 
 from radixscope.core import (
@@ -19,6 +22,7 @@ from radixscope.core import (
     parse_integer,
 )
 from radixscope.gui.bits import BitEditor
+from radixscope.gui.fields import FieldEditor
 from radixscope.gui.conversion import base_input
 from radixscope.gui.floating import FloatNavigator
 from radixscope.gui.i18n import UI_TEXT_ROLE, LocalizedComboBox
@@ -33,7 +37,7 @@ class InspectorWorkspace(Workspace):
         self.input = QLineEdit("255")
         self.base = base_input()
         self.input_mode = LocalizedComboBox()
-        self.input_mode.addItems(["Number", "Expression"])
+        self.input_mode.addItems(["Number", "Expression", "Byte array"])
         self.data_type = LocalizedComboBox()
         self.data_type.addItems(["integer", "binary32", "binary64", "binary16", "bfloat16"])
         self.bit_width = QSpinBox()
@@ -49,7 +53,7 @@ class InspectorWorkspace(Workspace):
         self.byteorder.addItems(["big", "little"])
         self.analysis = LocalizedComboBox()
         self.analysis.addItems(["Number representation", "Format comparison", "Numeric comparison",
-                                "Floating-point arithmetic"])
+                                "Floating-point arithmetic", "Type comparison"])
         self.float_operation = LocalizedComboBox()
         self.float_operation.addItems(["add", "subtract", "multiply", "divide"])
         self.float_rounding = LocalizedComboBox()
@@ -127,6 +131,22 @@ class InspectorWorkspace(Workspace):
         self.run_button.clicked.connect(self.start_calculation)
         self.input.returnPressed.connect(self.start_calculation)
         self.update_controls()
+        self.field_editor = FieldEditor()
+        self.field_editor.pattern_requested.connect(self.edit_pattern)
+        self.field_editor.fields_changed.connect(self.highlight_fields)
+        self.result_invalidated.connect(lambda: setattr(self.field_editor, "pattern", None))
+        detail = QWidget(); detail_layout = QVBoxLayout(detail)
+        legend = QLabel("Sign · Exponent · Fraction · byte boundaries; bit positions use LSB 0")
+        legend.setWordWrap(True); detail_layout.addWidget(legend)
+        for widget in (self._raw_hex, self._byte_row, self.bit_editor, self._other_bits, self.float_navigator):
+            taken = self.form.takeRow(widget)
+            if taken.labelItem and taken.labelItem.widget(): taken.labelItem.widget().deleteLater()
+            detail_layout.addWidget(widget)
+        self.form.setRowVisible(self._show_bits, False)
+        self._show_bits.setChecked(True)
+        detail_layout.addWidget(self.field_editor); detail_layout.addStretch()
+        self._bits_page = QScrollArea(); self._bits_page.setWidgetResizable(True); self._bits_page.setWidget(detail)
+        self._bits_index = self.result_views.addTab(self._bits_page, "Bits and fields")
         self.bind_inputs()
         self.refresh_timer = QTimer(self)
         self.refresh_timer.setSingleShot(True)
@@ -153,11 +173,11 @@ class InspectorWorkspace(Workspace):
         self.form.setRowVisible(self.float_operation, arithmetic)
         self.form.setRowVisible(self.float_rounding, arithmetic)
         integer = self.data_type.currentText() == "integer"
-        comparison = self.analysis.currentText() == "Format comparison"
+        comparison = self.analysis.currentText() in ("Format comparison", "Type comparison")
         numeric = self.analysis.currentText() == "Numeric comparison"
         self.form.setRowVisible(self.other_input, numeric or arithmetic)
         self.form.setRowVisible(self._numeric_transfer, numeric)
-        self.form.setRowVisible(self._other_bits, numeric and self._show_bits.isChecked())
+        self._other_bits.setVisible( numeric and self._show_bits.isChecked())
         self.bit_editor.read_only = numeric or arithmetic
         raw = self.pattern.isChecked() and not comparison
         self.bit_width.setEnabled(integer and not comparison)
@@ -173,23 +193,25 @@ class InspectorWorkspace(Workspace):
         self._width_label.setVisible(integer and not comparison)
         self.bit_width.setVisible(integer and not comparison)
         self.signed.setVisible(integer and not comparison)
-        self.input_mode.setEnabled(not raw and not arithmetic)
+        byte_input = self.input_mode.currentText() == "Byte array"
+        self.input_mode.setEnabled(not raw and not arithmetic or byte_input)
+        self.pattern.setEnabled(not comparison and not byte_input)
+        if byte_input:
+            self.base.setVisible(False)
+            self._base_label.setVisible(False)
         if arithmetic and not raw:
             self.input_mode.setCurrentText("Expression")
         self.base.setEnabled(raw or self.input_mode.currentText() == "Number")
         nan = self.input.text().strip().lower().lstrip("+-") == "nan"
         special = self._show_special.isChecked() or nan
         self.form.setRowVisible(self._show_bits, not comparison)
-        self.form.setRowVisible(
-            self._raw_hex, not comparison and not numeric and not arithmetic
+        self._raw_hex.setVisible( not comparison and not numeric and not arithmetic
             and self._show_bits.isChecked()
         )
-        self.form.setRowVisible(self.bit_editor, not comparison and self._show_bits.isChecked())
-        self.form.setRowVisible(
-            self._byte_row, not comparison and not numeric and bool(self._byte_preview.text())
+        self.bit_editor.setVisible( not comparison and self._show_bits.isChecked())
+        self._byte_row.setVisible( not comparison and not numeric and bool(self._byte_preview.text())
         )
-        self.form.setRowVisible(
-            self.float_navigator, not integer and not comparison and not numeric and not arithmetic
+        self.float_navigator.setVisible( not integer and not comparison and not numeric and not arithmetic
             and self._show_bits.isChecked()
         )
         self.form.setRowVisible(self._show_special, not integer and not raw
@@ -211,7 +233,7 @@ class InspectorWorkspace(Workspace):
 
     def set_result(self, report: dict[str, object], text: str | None = None) -> None:
         super().set_result(report, text)
-        rows = report.get("comparison")
+        rows = report.get("type_comparison", report.get("comparison"))
         numeric = report.get("numeric_comparison")
         if isinstance(numeric, dict):
             changed = report.get("changed_positions", [])
@@ -234,6 +256,8 @@ class InspectorWorkspace(Workspace):
         columns = ["format", "hexadecimal", "exact", "absolute_error", "relative_error",
                    "error_ulps", "effective_significand_bits", "classification",
                    "double_rounding_via_binary32", "double_rounding_via_binary64"]
+        if "type_comparison" in report:
+            columns = ["type", "fits", "range", "value", "wrapped", "hexadecimal", "error", "precision"]
         self._comparison_columns = columns
         self.result_table.setColumnCount(len(columns))
         self.result_table.setHorizontalHeaderLabels([key.replace("_", " ") for key in columns])
@@ -246,6 +270,7 @@ class InspectorWorkspace(Workspace):
                 self.result_table.setItem(row_index, column, item)
         self.result_table.resizeColumnsToContents()
         self.result_table.selectRow(0)
+        self.result_views.setCurrentWidget(self.result_table.parentWidget())
         self.filter_results()
         self.translate_ui()
 
@@ -276,6 +301,12 @@ class InspectorWorkspace(Workspace):
                     selected,
                 )
             return
+        if self._comparison_rows and "type" in self._comparison_rows[0]:
+            row = max(0, self.result_table.currentRow())
+            item = self._comparison_rows[row]
+            if item.get("value") is not None and item.get("fits") is True:
+                self.transfer_requested.emit(self._destination.currentText(), False, {"exact": item["value"]})
+            return
         if not self._comparison_rows:
             super().request_transfer()
             return
@@ -287,19 +318,19 @@ class InspectorWorkspace(Workspace):
 
     def clear_byte_preview(self) -> None:
         self._byte_preview.clear()
-        self.form.setRowVisible(self._byte_row, False)
+        self._byte_row.setVisible( False)
 
     def show_bits(self, title: str, report: dict[str, object]) -> None:
         value = report.get("bytes")
         self._byte_preview.setText(str(value) if value is not None else "")
         self._copy_bytes.setEnabled(bool(self._byte_preview.text()))
-        self.form.setRowVisible(
-            self._byte_row,
+        self._byte_row.setVisible(
             bool(self._byte_preview.text())
             and self.analysis.currentText() not in ("Format comparison", "Numeric comparison"),
         )
         bits = report.get("bits")
         if not isinstance(bits, str):
+            self.field_editor.pattern = None
             self.bit_editor.clear()
             self.float_navigator.clear()
             self._raw_hex.clear()
@@ -317,9 +348,31 @@ class InspectorWorkspace(Workspace):
             elif self.signed.isChecked():
                 fields = {"sign": (width - 1, width - 1)}
             self.bit_editor.set_pattern(int(bits, 2), width, fields)
+            self.field_editor.set_pattern(int(bits, 2), width)
+            self.highlight_fields()
             blocker = QSignalBlocker(self._raw_hex)
             self._raw_hex.setText(format(int(bits, 2), f"0{(width + 3) // 4}X"))
             del blocker
+
+    def highlight_fields(self) -> None:
+        if self.bit_editor.pattern is None:
+            return
+        from radixscope.numeric_tools import validate_fields
+        try:
+            fields = self.field_editor.definitions()
+            validate_fields(fields, self.bit_editor.bit_count)
+        except ValueError:
+            return
+        changed = set()
+        for field in fields:
+            changed.update(range(field.offset, field.offset + field.width))
+        self.bit_editor.set_pattern(self.bit_editor.pattern, self.bit_editor.bit_count,
+                                    self.bit_editor.fields, changed=changed)
+
+    def snapshot(self) -> dict[str, object]:
+        state = super().snapshot()
+        state["named_fields"] = self.field_editor.snapshot()
+        return state
 
     def edit_hex(self) -> None:
         if self.analysis.currentText() != "Number representation" or not self._raw_hex.isModified():
@@ -361,6 +414,7 @@ class InspectorWorkspace(Workspace):
         super().restore_state(state)
         self.update_controls()
         self.refresh_timer.stop()
+        self.field_editor.restore(state.get("named_fields", []))
 
     def cancel_calculation(self) -> None:
         if hasattr(self, "refresh_timer"):

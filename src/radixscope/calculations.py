@@ -7,6 +7,7 @@ import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
+from radixscope.numeric_tools import compare_types, parse_byte_array
 from radixscope.cli import run_command
 from radixscope.core import (
     ByteOrder,
@@ -79,6 +80,20 @@ def calculate(workspace: str, state: dict[str, object]) -> dict[str, object]:
             rounding=RoundingMode(text("rounding")), max_rows=integer("row_limit"),
         ))
     if workspace == "Number Inspector":
+        if state.get("input_mode") == "Byte array":
+            width = integer("bit_width") if text("data_type") == "integer" else IEEEFormat[text("data_type").upper()].bit_width
+            pattern = parse_byte_array(input_text, width, text("byteorder"))
+            adapted = dict(state, input=str(pattern), base=10, input_mode="Number", pattern=True)
+            if state.get("analysis") in ("Numeric comparison", "Floating-point arithmetic"):
+                adapted["other_input"] = str(parse_byte_array(text("other_input"), width, text("byteorder")))
+            if state.get("analysis") in ("Format comparison", "Type comparison"):
+                raise ValueError("Select Number or Expression input for type comparison")
+            report = calculate(workspace, adapted)
+            report["input"] = input_text
+            return report
+        if state.get("analysis") == "Type comparison":
+            value = evaluate_expression(input_text) if state.get("input_mode") == "Expression" else parse_number(input_text, integer("base"))
+            return {"input": input_text, "exact": str(value), "type_comparison": compare_types(value, integer("bit_width"))}
         if state.get("analysis") == "Floating-point arithmetic":
             fmt = text("data_type")
             left = parse_float_operand(input_text, fmt, raw=flag("pattern"), base=integer("base"))
