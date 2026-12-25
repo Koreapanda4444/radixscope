@@ -13,10 +13,10 @@ The Core is also available through a command line and Python API.
 
 | Workspace | What you can do |
 | --- | --- |
-| Conversion | Convert bases 2–36; enter fractions, recurring digits or scientific notation; compare all five rounding modes; inspect conversion steps; use presets and swap bases. |
+| Conversion | Use optional live conversion, individual copy and display formatting; convert bases 2–36; enter fractions, recurring digits or scientific notation; compare all five rounding modes; inspect conversion steps; use presets and swap bases. |
 | Calculation | Evaluate mixed-base expressions or fixed-width integer operations; distinguish exact results, overflow and wrapping; compare operations at 8/16/32/64 bits. |
-| Number Inspector | Explore numeric, signed/unsigned, bit and endian byte representations; edit bits/Hex; analyze four floating formats; compare numbers and experiment with rounded arithmetic. |
-| Batch Conversion | Convert values or expressions by line, retain individual errors and export results. |
+| Number Inspector | Explore numeric, signed/unsigned, bit and endian byte representations; edit named bit fields, enter byte arrays and compare integer/float types; edit bits/Hex; analyze four floating formats; compare numbers and experiment with rounded arithmetic. |
+| Batch Conversion | Import TXT/CSV with a column preview, convert by line, filter/sort statuses and export original source line numbers. |
 
 Floating-point tools support binary16, bfloat16, binary32 and binary64, with exact
 representation errors, ULPs, adjacent values, signed zero and NaN payloads. Arithmetic
@@ -25,6 +25,9 @@ experiments compare rounding operands first against rounding the exact result on
 The GUI supports English/Korean, light/dark/system themes, searchable history,
 individual result copying and text/JSON/CSV export. Computations run in cancellable
 worker processes; changing input clears obsolete results.
+
+The desktop uses side-by-side input/results on wide windows and stacked panels on
+smaller windows. Overview, detailed results and text reports remain available.
 
 ## Run from source
 
@@ -75,4 +78,5 @@ Python and Qt runtime components are inside that folder.
 - [Desktop usage](docs/usage.md)
 - [Command line](docs/cli.md)
 - [Numeric models and Python API](docs/specification.md)
+
 
