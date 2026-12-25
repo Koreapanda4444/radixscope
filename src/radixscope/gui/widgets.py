@@ -38,6 +38,8 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from radixscope.gui.flow import FlowLayout
+from radixscope.gui.summary import ResultSummary
 from radixscope.calculations import CalculationJob
 from radixscope.exports import report_csv, report_json, write_export
 from radixscope.gui.bits import BitEditor
@@ -56,7 +58,7 @@ from radixscope.workspaces import transfer_destinations
 
 def control_row(*controls: QWidget | str) -> QWidget:
     row = QWidget()
-    layout = QHBoxLayout(row)
+    layout = FlowLayout(row)
     layout.setContentsMargins(0, 0, 0, 0)
     layout.setSpacing(8)
     for control in controls:
@@ -91,7 +93,8 @@ class Workspace(QWidget):
         self.timer.setInterval(25)
         self.timer.timeout.connect(self.poll_calculation)
         self.form = QFormLayout()
-        self.form.setHorizontalSpacing(14)
+        self.form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
+        self.form.setHorizontalSpacing(10)
         self.form.setVerticalSpacing(9)
         self.form.setLabelAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
         self.form.setContentsMargins(2, 2, 8, 2)
@@ -103,6 +106,7 @@ class Workspace(QWidget):
         self.form_scroll.setWidgetResizable(True)
         self.form_scroll.setFrameShape(QFrame.Shape.NoFrame)
         self.form_scroll.setMinimumHeight(70)
+        self.form_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.form_scroll.setWidget(self.form_container)
         self.output = QPlainTextEdit()
         self.output.setReadOnly(True)
@@ -148,6 +152,9 @@ class Workspace(QWidget):
         self._empty_result.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self.result_table.viewport().installEventFilter(self)
         results_layout.addWidget(self.result_table)
+        self.summary = ResultSummary()
+        if title != "Batch Conversion":
+            self.result_views.addTab(self.summary, "Overview")
         self.result_views.addTab(results_page, "Results")
         self.result_views.addTab(self.output, "Text report")
         self.error = QLabel()
@@ -220,16 +227,16 @@ class Workspace(QWidget):
         self._utility_toggle.setText("Reuse / export")
         self._utility_toggle.setCheckable(True)
         self._utility_toggle.toggled.connect(self._utilities.setVisible)
+        self.result_views.setUsesScrollButtons(True)
         self.result_views.setCornerWidget(self._utility_toggle)
         layout = QVBoxLayout(self)
-        heading = QLabel(title)
-        heading.setObjectName("heading")
-        layout.addWidget(heading)
+        layout.setContentsMargins(4, 12, 4, 4)
+        layout.setSpacing(8)
         input_panel = QWidget()
         input_panel.setObjectName("inputPanel")
         self.form_container.setObjectName("inputForm")
         input_layout = QVBoxLayout(input_panel)
-        input_layout.setContentsMargins(8, 8, 8, 6)
+        input_layout.setContentsMargins(14, 14, 14, 12)
         input_layout.addWidget(self.form_scroll, 1)
         input_layout.addWidget(self._utilities)
         input_layout.addWidget(self.error)
@@ -240,7 +247,7 @@ class Workspace(QWidget):
         self._splitter.addWidget(self.result_views)
         self._splitter.setStretchFactor(0, 3)
         self._splitter.setStretchFactor(1, 2)
-        self._splitter.setSizes([410, 180])
+        self._splitter.setSizes([280, 400])
         layout.addWidget(self._splitter, 1)
         self._input_panel = input_panel
         self._splitter_customized = False
@@ -275,6 +282,13 @@ class Workspace(QWidget):
     def _fit_input_to_content(self) -> None:
         if not self.isVisible():
             return
+        if self._splitter.orientation() == Qt.Orientation.Horizontal:
+            available = self._splitter.width() - self._splitter.handleWidth()
+            if not self._splitter_customized or self._last_available != available:
+                left = round(available * self._manual_ratio) if self._splitter_customized else min(440, max(350, available // 3))
+                self._splitter.setSizes([left, max(250, available - left)])
+                self._last_available = available
+            return
         available = self._splitter.height() - self._splitter.handleWidth()
         if available <= 0:
             return
@@ -300,7 +314,7 @@ class Workspace(QWidget):
             heights.append(height if height >= 0 else item.sizeHint().height())
         overhead = margins.top() + margins.bottom() + sum(heights)
         overhead += max(0, panel_layout.spacing()) * len(heights)
-        preferred = form_height + overhead + 20
+        preferred = min(form_height + overhead + 12, int(available * 0.48))
         result_hint = 150 if self._splitter_customized else self.result_height_hint()
         result_minimum = min(result_hint, max(80, available * 3 // 5))
         minimum = self._input_panel.minimumSizeHint().height()
@@ -325,6 +339,10 @@ class Workspace(QWidget):
 
     def resizeEvent(self, event: QResizeEvent) -> None:
         super().resizeEvent(event)
+        orientation = Qt.Orientation.Horizontal if self.width() >= 980 else Qt.Orientation.Vertical
+        if self._splitter.orientation() != orientation:
+            self._splitter.setOrientation(orientation)
+            self._splitter_customized = False
         self._schedule_input_fit()
 
     def showEvent(self, event: QShowEvent) -> None:
@@ -350,6 +368,7 @@ class Workspace(QWidget):
         self.error.hide()
         self._empty_result.hide()
         self._report = report
+        self.summary.set_report(report, self._display_options.options() if hasattr(self, "_display_options") else None)
         self._transfer_button.setEnabled(True)
         self._export_button.setEnabled(True)
         self.status.setText("Complete")
@@ -459,6 +478,7 @@ class Workspace(QWidget):
 
     def clear_output(self) -> None:
         self._report = None
+        self.summary.clear()
         self._empty_result.setText("Run a calculation to see results")
         self._empty_result.show()
         self._english_report = ""

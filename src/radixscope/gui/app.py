@@ -58,7 +58,7 @@ class MainWindow(QMainWindow):
         self.system_palette = QPalette(self.palette())
         self.setWindowTitle(f"RadixScope {__version__}")
         self.setWindowIcon(application_icon())
-        self.resize(1000, 720)
+        self.resize(1220, 800)
         self.setMinimumSize(640, 480)
         self.tabs = QStackedWidget()
         workspace_factories: dict[str, Callable[[], Workspace]] = {
@@ -339,11 +339,11 @@ class MainWindow(QMainWindow):
         theme = self.store.preferences.get("theme", "System")
         palette = QPalette(self.system_palette)
         dark = theme == "Dark" or (theme == "System" and palette.window().color().lightness() < 128)
-        background = "#101722" if dark else "#e9eef4"
+        background = "#11151d" if dark else "#f4f6f9"
         foreground = "#e7edf6" if dark else "#182536"
         base = "#151e2a" if dark else "#ffffff"
-        border = "#435268" if dark else "#a2b1c2"
-        header = "#233145" if dark else "#dce5ef"
+        border = "#303a49" if dark else "#d8dee8"
+        header = "#1d2735" if dark else "#eef2f7"
         muted = "#afbdcf" if dark else "#526176"
         blue = "#3275cb"
         accent_text = "#8ebdff" if dark else "#245fa8"
@@ -438,6 +438,17 @@ class MainWindow(QMainWindow):
             "QTableWidget::item { padding: 4px 7px; }"
             f"QTableWidget::item:selected {{ background: {blue}; color: white; }}"
             f"QPushButton:pressed, QToolButton:pressed {{ background: {header}; }}"
+        )
+        stylesheet += (
+            f"QWidget#inputPanel {{ border-radius: 10px; }}"
+            f"QWidget#resultCard {{ background: {base}; border: 1px solid {border}; border-radius: 8px; }}"
+            f"QLabel#resultLabel {{ color: {muted}; font-weight: 600; }}"
+            "QLineEdit#resultValue { border: 0; background: transparent; font-size: 15px; }"
+            "QLineEdit#heroValue { border: 0; background: transparent; font-size: 22px; font-weight: 600; }"
+            "QPushButton, QToolButton, QLineEdit, QSpinBox, QComboBox { border-radius: 5px; }"
+            "QTabBar::tab { padding: 9px 12px; }"
+            "QSplitter::handle { background: transparent; width: 10px; height: 8px; }"
+            f"QSplitter::handle:hover {{ background: {border}; }}"
         )
         self.setStyleSheet(stylesheet)
 
