@@ -52,10 +52,10 @@ class ResultSummary(QScrollArea):
     def __init__(self):
         super().__init__()
         self.setWidgetResizable(True); self.setFrameShape(QScrollArea.Shape.NoFrame)
-        self.body = QWidget(); self.layout_ = QVBoxLayout(self.body)
+        self.body = QWidget(); self.body.setObjectName("summaryBody"); self.layout_ = QVBoxLayout(self.body)
         self.layout_.setContentsMargins(12, 14, 12, 12); self.layout_.setSpacing(10)
         self.setWidget(self.body)
-        self.clear()
+        self.set_report({})
 
     def clear(self):
         while self.layout_.count():
@@ -80,27 +80,37 @@ class ResultSummary(QScrollArea):
     def set_report(self, report, options=None):
         self.clear(); options = options or DisplayFormat()
         exact = report.get('exact', report.get('value', report.get('source_exact')))
-        if exact is not None: self.row('Exact value', exact, hero=True)
+        if report.get('source_exact') is not None:
+            self.row('Exact input value', report['source_exact'])
+        if exact is not None:
+            self.row('Represented value' if report.get('format') else 'Exact value', exact, hero=True)
         for key, label in [('exact_result', 'Mathematical result'), ('overflowed', 'Overflow'),
                            ('representation_error', 'Representation error'), ('selected_width_error','Selected width error')]:
             if key in report: self.row(label, report[key], tr(str(report[key])))
+        for key, label in [('hexadecimal','Hex pattern'), ('bytes','Byte representation'),
+                           ('classification','Classification'), ('absolute_error','Absolute error'),
+                           ('relative_error','Relative error'), ('ulp','ULP'), ('error_ulps','Error in ULPs')]:
+            if key in report: self.row(label, report[key], tr(str(report[key])))
+        fields = report.get('field_bits')
+        if isinstance(fields, dict):
+            self.row('IEEE fields', ' | '.join(str(fields.get(key,'')) for key in ('sign','exponent','fraction')))
         outputs = report.get('outputs', {})
         if isinstance(outputs, dict):
             for base, text in outputs.items():
-                self.row(tr('Base') + ' ' + str(base), text, options.apply(str(text), int(base)))
-        fields = report.get('field_bits')
-        if isinstance(fields, dict):
-            for key, label in [('sign','Sign'), ('exponent','Exponent'), ('fraction','Fraction')]:
-                if key in fields: self.row(label, fields[key])
-        for key, label in [('hexadecimal','Hex pattern'), ('bytes','Byte representation'),
-                           ('classification','Classification'), ('absolute_error','Absolute error'),
-                           ('relative_error','Relative error'), ('ulp','ULP')]:
-            if key in report: self.row(label, report[key], tr(str(report[key])))
+                canonical = text
+                if "…" in str(text) and exact is not None:
+                    from radixscope.core import parse_number, format_integer, ExactValue
+                    value = parse_number(str(exact), 10)
+                    canonical = format_integer(ExactValue(value.numerator), int(base)) + "/" + format_integer(ExactValue(value.denominator), int(base))
+                self.row('Base ' + str(base), canonical, options.apply(str(text), int(base)))
         comparison = report.get('numeric_comparison')
         if isinstance(comparison, dict):
             for key in ('relation','difference','absolute_difference'):
                 if key in comparison: self.row(key.replace('_',' ').capitalize(), comparison[key])
-        if exact is None and not outputs and not fields and not comparison:
+        if not report:
+            label = QLabel('Enter a value and run a calculation')
+            label.setWordWrap(True); self.layout_.insertWidget(0, label)
+        elif exact is None and not outputs and not fields and not comparison:
             label = QLabel('Detailed analysis is available in Results and Text report')
             label.setWordWrap(True); self.layout_.insertWidget(0, label)
         localize(self)

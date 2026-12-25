@@ -116,6 +116,7 @@ class BatchWorkspace(Workspace):
         self.result_table.resizeColumnsToContents()
         for column in range(self.result_table.columnCount()):
             self.result_table.setColumnWidth(column, min(240, max(65, self.result_table.columnWidth(column))))
+        self.result_table.sortItems(0, Qt.SortOrder.AscendingOrder)
         self.result_table.setSortingEnabled(True)
         self.result_table.selectRow(0)
         self.filter_results()

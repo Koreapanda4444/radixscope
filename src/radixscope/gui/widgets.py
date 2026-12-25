@@ -97,6 +97,7 @@ class Workspace(QWidget):
         self.form.setHorizontalSpacing(10)
         self.form.setVerticalSpacing(9)
         self.form.setLabelAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
+        self.form.setFormAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
         self.form.setContentsMargins(2, 2, 8, 2)
         self.form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
         self.form.setSizeConstraint(QLayout.SizeConstraint.SetDefaultConstraint)
@@ -260,6 +261,18 @@ class Workspace(QWidget):
         self._fit_timer.setSingleShot(True)
         self._fit_timer.timeout.connect(self._fit_input_to_content)
         self._splitter.splitterMoved.connect(self._mark_splitter_customized)
+        run_action = QAction(self)
+        run_action.setShortcut(QKeySequence("Ctrl+Return"))
+        run_action.setShortcutContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
+        run_action.triggered.connect(self.run_button.click)
+        self.addAction(run_action)
+        cancel_action = QAction(self)
+        cancel_action.setShortcut(QKeySequence("Escape"))
+        cancel_action.setShortcutContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
+        cancel_action.triggered.connect(self.cancel_calculation)
+        self.addAction(cancel_action)
+        self.run_button.setToolTip("Run · Ctrl+Enter")
+        self.cancel_button.setToolTip("Cancel · Escape")
         self.form_container.installEventFilter(self)
         self.form_scroll.viewport().installEventFilter(self)
         self._utilities.installEventFilter(self)
@@ -282,6 +295,11 @@ class Workspace(QWidget):
     def _fit_input_to_content(self) -> None:
         if not self.isVisible():
             return
+        natural = self.form.heightForWidth(max(100, self.form_scroll.viewport().width()))
+        if natural < 0:
+            natural = self.form.sizeHint().height()
+        if self.form_container.height() != natural:
+            self.form_container.setFixedHeight(natural)
         if self._splitter.orientation() == Qt.Orientation.Horizontal:
             available = self._splitter.width() - self._splitter.handleWidth()
             if not self._splitter_customized or self._last_available != available:
@@ -426,6 +444,7 @@ class Workspace(QWidget):
         localize(self)
         report = self.current_report()
         if report is not None:
+            self.summary.set_report(report, self._display_options.options() if hasattr(self, "_display_options") else None)
             self.output.setPlainText(gui_report(
                 report, self._english_report if report is self._report else None
             ))
@@ -589,7 +608,7 @@ class Workspace(QWidget):
 
     def view_state(self) -> dict[str, object]:
         toggles = {}
-        for name in ("_utility_toggle", "_show_bits", "_show_special", "_show_details"):
+        for name in ("_utility_toggle", "_show_bits", "_show_special", "_show_details", "_display_toggle"):
             widget = getattr(self, name, None)
             if isinstance(widget, (QCheckBox, QToolButton)):
                 toggles[name] = widget.isChecked()
@@ -621,7 +640,7 @@ class Workspace(QWidget):
         toggles = state.get("toggles")
         if isinstance(toggles, dict):
             for name, checked in toggles.items():
-                if name not in ("_utility_toggle", "_show_bits", "_show_special", "_show_details"):
+                if name not in ("_utility_toggle", "_show_bits", "_show_special", "_show_details", "_display_toggle"):
                     continue
                 widget = getattr(self, name, None)
                 if isinstance(widget, (QCheckBox, QToolButton)) and isinstance(checked, bool):

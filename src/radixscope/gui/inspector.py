@@ -73,6 +73,7 @@ class InspectorWorkspace(Workspace):
         self._show_special.toggled.connect(self.update_controls)
         self._comparison_rows: list[dict[str, object]] = []
         self._comparison_columns: list[str] = []
+        self.result_invalidated.connect(lambda: self._comparison_rows.clear())
         self._raw_hex = QLineEdit()
         self._raw_hex.setPlaceholderText("Edit the raw hexadecimal pattern, then press Enter")
         self.form.addRow("Input", self.input)
@@ -140,7 +141,9 @@ class InspectorWorkspace(Workspace):
         legend.setWordWrap(True); detail_layout.addWidget(legend)
         for widget in (self._raw_hex, self._byte_row, self.bit_editor, self._other_bits, self.float_navigator):
             taken = self.form.takeRow(widget)
-            if taken.labelItem and taken.labelItem.widget(): taken.labelItem.widget().deleteLater()
+            if taken.labelItem and taken.labelItem.widget():
+                taken.labelItem.widget().hide()
+                taken.labelItem.widget().deleteLater()
             detail_layout.addWidget(widget)
         self.form.setRowVisible(self._show_bits, False)
         self._show_bits.setChecked(True)
@@ -204,7 +207,7 @@ class InspectorWorkspace(Workspace):
         self.base.setEnabled(raw or self.input_mode.currentText() == "Number")
         nan = self.input.text().strip().lower().lstrip("+-") == "nan"
         special = self._show_special.isChecked() or nan
-        self.form.setRowVisible(self._show_bits, not comparison)
+        self.form.setRowVisible(self._show_bits, False)
         self._raw_hex.setVisible( not comparison and not numeric and not arithmetic
             and self._show_bits.isChecked()
         )
@@ -232,6 +235,18 @@ class InspectorWorkspace(Workspace):
             self.bit_width.setValue(IEEEFormat[self.data_type.currentText().upper()].bit_width)
 
     def set_result(self, report: dict[str, object], text: str | None = None) -> None:
+        bits = report.get("bits")
+        if isinstance(bits, str):
+            try:
+                from radixscope.numeric_tools import validate_fields
+                fields = self.field_editor.definitions()
+                validate_fields(fields, len(bits))
+                if fields:
+                    report["bit_fields"] = [dict(name=f.name, offset=f.offset, width=f.width,
+                        signed=f.signed, value=str(f.extract(int(bits,2),len(bits)))) for f in fields]
+                    text = None
+            except ValueError:
+                pass
         super().set_result(report, text)
         rows = report.get("type_comparison", report.get("comparison"))
         numeric = report.get("numeric_comparison")
@@ -304,8 +319,17 @@ class InspectorWorkspace(Workspace):
         if self._comparison_rows and "type" in self._comparison_rows[0]:
             row = max(0, self.result_table.currentRow())
             item = self._comparison_rows[row]
-            if item.get("value") is not None and item.get("fits") is True:
-                self.transfer_requested.emit(self._destination.currentText(), False, {"exact": item["value"]})
+            raw = self._transfer_mode.currentIndex() == 1
+            if raw and item.get("bits"):
+                self.transfer_requested.emit(self._destination.currentText(), True, item)
+            elif item.get("value") is not None:
+                try:
+                    from radixscope.core import parse_number
+                    exact = parse_number(str(item["value"]), 10)
+                    self.transfer_requested.emit(self._destination.currentText(), False, {"exact": str(exact)})
+                except ValueError:
+                    self.status.setText("This result has no finite numeric value; send its raw bits")
+                    self.translate_ui()
             return
         if not self._comparison_rows:
             super().request_transfer()

@@ -28,7 +28,7 @@ def report_json(report: dict[str, object]) -> str:
 def report_csv(report: dict[str, object]) -> str:
     if isinstance(report.get("rows"), list) and isinstance(report.get("bases"), list):
         return batch_report_csv(report)
-    comparison = report.get("comparison")
+    comparison = report.get("type_comparison", report.get("comparison"))
     if isinstance(comparison, list):
         return table_csv([row for row in comparison if isinstance(row, dict)])
     from radixscope.reports import StructuredReport

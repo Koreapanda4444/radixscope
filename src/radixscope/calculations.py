@@ -73,6 +73,8 @@ def calculate(workspace: str, state: dict[str, object]) -> dict[str, object]:
             )
         return report
     if workspace == "Batch Conversion":
+        if len(input_text.splitlines()) > 10000:
+            raise ValueError("Import exceeds 10000 records")
         report = batch_report(convert_batch(
             input_text, [int(base.strip()) for base in text("targets").split(",")],
             source_base=integer("source_base"), mode=text("mode").lower(),

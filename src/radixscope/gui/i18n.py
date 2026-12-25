@@ -82,12 +82,16 @@ def set_language(language: object) -> None:
 
 
 def _canonical(text: str) -> str:
+    if re.fullmatch(r"[0-9]+", text):
+        return text
     return text if text in _KO else _REVERSE.get(text, text)
 
 
 def tr(text: str) -> str:
     if _language != "ko":
         return text
+    if re.fullmatch(r"Base [0-9]+", text):
+        return text[5:] + "진수"
     if text in _KO:
         return _KO[text]
     plain = text.replace("&", "")

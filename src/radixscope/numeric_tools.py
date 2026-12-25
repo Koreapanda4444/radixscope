@@ -3,8 +3,6 @@ import re
 from dataclasses import dataclass
 
 from radixscope.core import ExactValue, FixedWidthInteger, IEEEFormat, encode_ieee754
-from radixscope.core.formatting import format_integer
-from radixscope.reports import integer_width_report
 
 
 @dataclass(frozen=True)
@@ -63,8 +61,10 @@ class BitField:
     signed: bool = False
 
     def validate(self, total: int) -> None:
-        if not self.name.strip() or len(self.name) > 80:
+        if not isinstance(self.name, str) or not self.name.strip() or len(self.name) > 80:
             raise ValueError("Field name must contain 1–80 characters")
+        if type(self.signed) is not bool:
+            raise ValueError("Field signedness must be a boolean")
         if type(self.offset) is not int or type(self.width) is not int or not (
             self.offset >= 0 and self.width > 0 and self.offset + self.width <= total
         ):
@@ -114,7 +114,8 @@ def compare_types(value: ExactValue, width: int) -> list[dict[str, object]]:
                          "value": str(value) if fits else None,
                          "wrapped": str(wrapped.value) if wrapped else None,
                          "hexadecimal": format(wrapped.bit_pattern, f"0{(bits + 3) // 4}X") if wrapped else None,
-                         "error": "0" if fits else None, "precision": str(bits)})
+                         "error": "0" if fits else None, "precision": str(bits),
+                         "width": bits, "signed": signed, "bits": wrapped.bits if wrapped else None})
     for fmt in IEEEFormat:
         encoded = encode_ieee754(value, fmt)
         exact = encoded.exact
@@ -125,5 +126,6 @@ def compare_types(value: ExactValue, width: int) -> list[dict[str, object]]:
                      "fits": exact == value, "value": str(exact) if exact is not None else encoded.classification.value,
                      "wrapped": None, "hexadecimal": encoded.hexadecimal,
                      "error": str(abs(exact - value)) if exact is not None else None,
-                     "precision": str(fmt.fraction_width + 1)})
+                     "precision": str(fmt.fraction_width + 1), "width": fmt.bit_width,
+                     "bits": encoded.bits, "format": fmt.label, "classification": encoded.classification.value})
     return rows

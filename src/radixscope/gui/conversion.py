@@ -259,8 +259,11 @@ class ConversionWorkspace(Workspace):
 
     def swap_bases(self) -> None:
         if self._swap_target.currentText():
+            self._automatic_run = False
             self._swap_to = int(self._swap_target.currentText())
-            self.start_calculation()
+            self._launching = True
+            try: self.start_calculation()
+            finally: self._launching = False
 
     def snapshot(self) -> dict[str, object]:
         state = super().snapshot()

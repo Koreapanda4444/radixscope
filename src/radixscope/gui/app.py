@@ -443,6 +443,9 @@ class MainWindow(QMainWindow):
         )
         stylesheet += (
             f"QWidget#inputPanel {{ border-radius: 10px; }}"
+            f"QWidget#summaryBody {{ background: {background}; }}"
+            "QScrollArea, QScrollArea > QWidget { background: transparent; }"
+            f"QHeaderView, QTableCornerButton::section {{ background: {header}; }}"
             f"QWidget#resultCard {{ background: {base}; border: 1px solid {border}; border-radius: 8px; }}"
             f"QLabel#resultLabel {{ color: {muted}; font-weight: 600; }}"
             "QLineEdit#resultValue { border: 0; background: transparent; font-size: 15px; }"
