@@ -159,6 +159,8 @@ class MainWindow(QMainWindow):
         if self._restoring:
             return
         workspace = next(workspace for workspace in self.workspaces if workspace.title == title)
+        if getattr(workspace, "_automatic_run", False):
+            return
         report = workspace.current_report() or report
         summary = report.get("exact")
         if summary is None:

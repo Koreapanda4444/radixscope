@@ -127,6 +127,7 @@ class CalculationWorkspace(Workspace):
         self.result_invalidated.connect(self.clear_width_comparison)
         self.clear_width_comparison()
         self.update_controls()
+        self.install_display_options()
         self.bind_inputs()
 
     def update_controls(self) -> None:

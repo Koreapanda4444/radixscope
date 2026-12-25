@@ -39,7 +39,7 @@ from PySide6.QtWidgets import (
 )
 
 from radixscope.gui.flow import FlowLayout
-from radixscope.gui.summary import ResultSummary
+from radixscope.gui.summary import DisplayOptions, ResultSummary
 from radixscope.calculations import CalculationJob
 from radixscope.exports import report_csv, report_json, write_export
 from radixscope.gui.bits import BitEditor
@@ -649,6 +649,22 @@ class Workspace(QWidget):
             self.error.show()
             self.translate_ui()
 
+    def install_display_options(self) -> None:
+        self._display_options = DisplayOptions()
+        self._display_toggle = QToolButton()
+        self._display_toggle.setText("Display format")
+        self._display_toggle.setCheckable(True)
+        self.form.addRow(self._display_toggle)
+        self.form.addRow(self._display_options)
+        self.form.setRowVisible(self._display_options, False)
+        self._display_toggle.toggled.connect(lambda checked: self.form.setRowVisible(self._display_options, checked))
+        self._display_options.changed.connect(self.refresh_display)
+
+    def refresh_display(self) -> None:
+        report = self.current_report()
+        if report is not None:
+            self.summary.set_report(report, self._display_options.options())
+
     def snapshot(self) -> dict[str, object]:
         state: dict[str, object] = {}
         for name, widget in vars(self).items():
@@ -664,10 +680,14 @@ class Workspace(QWidget):
                 state[name] = widget.value()
             elif isinstance(widget, QComboBox):
                 state[name] = widget.currentText()
+        if hasattr(self, "_display_options"):
+            state["display_format"] = self._display_options.snapshot()
         return state
 
     def restore_state(self, state: dict[str, object]) -> None:
         self.invalidate_result()
+        if hasattr(self, "_display_options"):
+            self._display_options.restore(state.get("display_format"))
         for name, value in state.items():
             widget = vars(self).get(name)
             blocker = QSignalBlocker(widget) if isinstance(widget, QWidget) else None

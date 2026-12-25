@@ -1,4 +1,4 @@
-from PySide6.QtCore import QSignalBlocker, Qt
+from PySide6.QtCore import QSignalBlocker, Qt, QTimer
 from PySide6.QtGui import QAction, QColor, QKeySequence
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -155,7 +155,54 @@ class ConversionWorkspace(Workspace):
         self.update_input_hint()
         self.update_swap_targets()
         self.mode.currentIndexChanged.connect(self.update_input_hint)
+        self.install_display_options()
+        self.live_conversion = QCheckBox("Live conversion")
+        self.live_conversion.setToolTip("Updates after typing; large inputs and detailed analysis use Convert")
+        self.form.insertRow(1, self.live_conversion)
+        self._automatic_run = False
+        self._launching = False
+        self._live_timer = QTimer(self)
+        self._live_timer.setSingleShot(True)
+        self._live_timer.setInterval(350)
+        self._live_timer.timeout.connect(self.run_live)
+        self._live_timeout = QTimer(self)
+        self._live_timeout.setSingleShot(True)
+        self._live_timeout.setInterval(3000)
+        self._live_timeout.timeout.connect(self.stop_live)
         self.bind_inputs()
+
+    def invalidate_result(self) -> None:
+        super().invalidate_result()
+        if hasattr(self, "_live_timer") and not self._launching and self.live_conversion.isChecked():
+            self._live_timer.start()
+
+    def run_live(self) -> None:
+        if not self.live_conversion.isChecked():
+            return
+        if len(self.input.text()) > 2000 or self.show_trace.isChecked() or self.compare_rounding.isChecked():
+            self.status.setText("Use Convert for large inputs or detailed analysis")
+            self.translate_ui()
+            return
+        self._automatic_run = True
+        self._launching = True
+        try:
+            super().start_calculation()
+        finally:
+            self._launching = False
+        if self.job is not None:
+            self._live_timeout.start()
+
+    def stop_live(self) -> None:
+        if self._automatic_run and self.job is not None:
+            self.cancel_calculation()
+            self.status.setText("Live calculation timed out; use Convert")
+            self.translate_ui()
+
+    def cancel_calculation(self) -> None:
+        if hasattr(self, "_live_timer"):
+            self._live_timer.stop()
+            self._live_timeout.stop()
+        super().cancel_calculation()
 
     def update_controls(self) -> None:
         self.form.setRowVisible(self._trace_options, self.show_trace.isChecked())
@@ -221,6 +268,7 @@ class ConversionWorkspace(Workspace):
         return state
 
     def set_result(self, report: dict[str, object], text: str | None = None) -> None:
+        self._live_timeout.stop()
         swapped = report.get("swapped_input")
         if isinstance(swapped, str):
             blockers = [QSignalBlocker(w) for w in (self.input, self.mode, self.source_base,
@@ -238,8 +286,13 @@ class ConversionWorkspace(Workspace):
         super().set_result(report, text)
 
     def calculate(self) -> None:
+        self._automatic_run = False
         self._swap_to = 0
-        self.start_calculation()
+        self._launching = True
+        try:
+            self.start_calculation()
+        finally:
+            self._launching = False
 
     def clear_trace(self) -> None:
         self._trace_table.setRowCount(0)
@@ -357,6 +410,7 @@ class ConversionWorkspace(Workspace):
         self.update_controls()
         self.update_input_hint()
         self._comparison_digits.setValue(self.precision.value())
+        self._live_timer.stop()
 
     def translate_ui(self) -> None:
         super().translate_ui()
