@@ -129,7 +129,8 @@ numbers and individual errors are retained. Choose targets, rounding, exact outp
 row limit. The summary identifies errors, limits and unprocessed input. Exports preserve
 per-row data; one invalid row does not discard successful rows.
 
-Settings → Preferences selects English/Korean and System/Light/Dark themes. Language
+The Settings button beside Batch Conversion opens Preferences and Recent.
+Preferences selects English/Korean and System/Light/Dark themes. Language
 changes preserve input and result data. Export keys and numeric strings remain canonical.
 
 Recent is initially hidden. Search by input/result/work type and filter by category.

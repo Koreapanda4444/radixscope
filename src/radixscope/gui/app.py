@@ -11,13 +11,17 @@ from PySide6.QtWidgets import (
     QDialog,
     QDockWidget,
     QFileDialog,
+    QHBoxLayout,
     QLineEdit,
     QListWidget,
     QListWidgetItem,
     QMainWindow,
+    QMenu,
     QPushButton,
     QStackedWidget,
     QTabBar,
+    QToolButton,
+    QSizePolicy,
     QVBoxLayout,
     QWidget,
 )
@@ -86,11 +90,25 @@ class MainWindow(QMainWindow):
             self.navigation.setTabToolTip(index, f"{definition.title} · Ctrl+{index + 1}")
         self.navigation.currentChanged.connect(self.tabs.setCurrentIndex)
         self.tabs.currentChanged.connect(self.sync_navigation)
+        self.navigation.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Preferred)
+        self.settings_button = QToolButton()
+        self.settings_button.setObjectName("settingsButton")
+        self.settings_button.setText("Settings")
+        self.settings_button.setAccessibleName("Settings")
+        self.settings_button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        navigation_row = QWidget()
+        navigation_row.setObjectName("workspaceHeader")
+        navigation_layout = QHBoxLayout(navigation_row)
+        navigation_layout.setContentsMargins(0, 0, 0, 0)
+        navigation_layout.setSpacing(0)
+        navigation_layout.addWidget(self.navigation)
+        navigation_layout.addWidget(self.settings_button)
+        navigation_layout.addStretch(1)
         central = QWidget()
         central_layout = QVBoxLayout(central)
         central_layout.setContentsMargins(8, 0, 8, 0)
         central_layout.setSpacing(0)
-        central_layout.addWidget(self.navigation)
+        central_layout.addWidget(navigation_row)
         central_layout.addWidget(self.tabs, 1)
         self.setCentralWidget(central)
         self.recent = QListWidget()
@@ -123,10 +141,13 @@ class MainWindow(QMainWindow):
         self.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, self.recent_dock)
         settings_action = QAction("Preferences", self)
         settings_action.triggered.connect(self.edit_preferences)
-        menu = self.menuBar().addMenu("Settings")
+        menu = QMenu(self.settings_button)
         menu.addAction(settings_action)
-        menu.addAction(self.recent_dock.toggleViewAction())
-        self.recent_dock.toggleViewAction().setShortcut(QKeySequence("Ctrl+H"))
+        recent_action = self.recent_dock.toggleViewAction()
+        menu.addAction(recent_action)
+        recent_action.setShortcut(QKeySequence("Ctrl+H"))
+        self.addAction(recent_action)
+        self.settings_button.setMenu(menu)
         self.show_status("Ready · Ctrl+1 through Ctrl+4 switch workspaces")
         self.restore_preferences()
         self.sync_navigation(self.tabs.currentIndex())
@@ -404,10 +425,6 @@ class MainWindow(QMainWindow):
             f"QSplitter::handle {{ background: {border}; height: 3px; }}"
         )
         stylesheet += (
-            f"QMenuBar {{ background: {header}; border-bottom: 1px solid {border};"
-            "padding: 3px 8px; }"
-            "QMenuBar::item { padding: 7px 14px; background: transparent; }"
-            f"QMenuBar::item:selected {{ background: {blue}; color: white; }}"
             f"QMenu {{ background: {base}; border: 1px solid {border}; padding: 4px; }}"
             "QMenu::item { padding: 7px 24px 7px 12px; }"
             f"QMenu::item:selected {{ background: {blue}; color: white; }}"
@@ -418,6 +435,11 @@ class MainWindow(QMainWindow):
             f"QTabBar#workspaceNavigation::tab:selected {{ background: {base};"
             f"color: {accent_text};"
             f"border-bottom: 3px solid {blue}; font-weight: 600; }}"
+            f"QWidget#workspaceHeader {{ background: {header}; border-bottom: 1px solid {border}; }}"
+            "QToolButton#settingsButton { padding: 10px 16px; min-height: 0; border: 0;"
+            "border-radius: 0; background: transparent; border-bottom: 3px solid transparent; }"
+            "QToolButton#settingsButton::menu-indicator { image: none; width: 0; height: 0; }"
+            f"QToolButton#settingsButton:hover, QToolButton#settingsButton:pressed {{ background: {base}; }}"
         )
         stylesheet += (
             f"QWidget#inputPanel {{ background: {base}; border: 1px solid {border}; }}"
