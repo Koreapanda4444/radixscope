@@ -73,12 +73,27 @@ def calculate(workspace: str, state: dict[str, object]) -> dict[str, object]:
             )
         return report
     if workspace == "Batch Conversion":
-        return batch_report(convert_batch(
+        report = batch_report(convert_batch(
             input_text, [int(base.strip()) for base in text("targets").split(",")],
             source_base=integer("source_base"), mode=text("mode").lower(),
             precision=None if flag("exact_output") else integer("precision"),
             rounding=RoundingMode(text("rounding")), max_rows=integer("row_limit"),
         ))
+        rows = report["rows"]
+        processed_lines = {row["line"] for row in rows}
+        for row in rows:
+            row["status"] = "Error" if row.get("error") else "Complete"
+        for number, line in enumerate(input_text.splitlines(), 1):
+            if line.strip() and number not in processed_lines:
+                rows.append({"line": number, "input": line.strip(), "exact": None,
+                             "outputs": {}, "error": "", "status": "Unprocessed"})
+        source_lines = state.get("source_lines")
+        if isinstance(source_lines, list) and len(source_lines) == len(input_text.splitlines()):
+            for row in rows:
+                index = row["line"] - 1
+                if type(source_lines[index]) is int:
+                    row["line"] = source_lines[index]
+        return report
     if workspace == "Number Inspector":
         if state.get("input_mode") == "Byte array":
             width = integer("bit_width") if text("data_type") == "integer" else IEEEFormat[text("data_type").upper()].bit_width

@@ -39,7 +39,14 @@ def read_import(path: Path, encoding: str = "utf-8-sig", delimiter: str = ",") -
             raise ValueError("Unsupported CSV delimiter")
         reader = csv.reader(io.StringIO(text, newline=""), delimiter=delimiter, strict=True)
         previous = 0
+        try:
+            records = list(reader)
+        except csv.Error as error:
+            raise ValueError("Invalid CSV structure") from error
+        reader = csv.reader(io.StringIO(text, newline=""), delimiter=delimiter, strict=True)
         for row in reader:
+            if len(row) > 256:
+                raise ValueError("Import exceeds 256 columns")
             rows.append(row); lines.append(previous + 1)
             previous = reader.line_num
             if len(rows) > MAX_IMPORT_ROWS:
